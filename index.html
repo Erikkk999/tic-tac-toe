@@ -10,6 +10,7 @@
 <body>
   <div class="page-container">
     <header class="header-container">
+      <button type="button" class="new-game">Play</button>
       <h1>TIC TAC TOE</h1>
       <button type="button" class="reset-game">Reset</button>
     </header>
@@ -24,6 +25,37 @@
       <button type="button" value="7"></button>
       <button type="button" value="8"></button>
     </main>
+    <dialog id="dialog">
+      <div class="dialog-content">
+        <div class="dialog-header">
+          <h2>Player Names</h2>
+        </div>
+        <form id="players-form">
+          <div>
+            <label>Player One:
+              <input type="text"
+                     name="player-one"
+                     autocomplete="off"
+                     placeholder="X"
+                     maxlength="12"/>
+            </label>
+          </div>
+          <div>
+            <label>Player Two:
+              <input type="text"
+                     name="player-two"
+                     autocomplete="off"
+                     placeholder="O"
+                     maxlength="12"/>
+            </label>
+          </div>
+        </form>
+        <button type="submit"
+                form="players-form">
+                Go!
+        </button>
+      </div>
+    </dialog>
   </div>
 </body>
 </html>

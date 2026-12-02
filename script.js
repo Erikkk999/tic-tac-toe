@@ -1,3 +1,15 @@
+const WINNING_COMBINATIONS = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+];
+
+const NO_RESULT = Object.freeze({
+  winner: null,
+  isDraw: false,
+  winningCombination: null,
+});
+
 function createBoard() {
   const board = Array(9).fill(null);
 
@@ -18,118 +30,89 @@ function createBoard() {
   return { getBoardState, placeMarker, clearBoard };
 }
 
-function playerManager() {
-  const playerOne = "Player One";
-  const playerTwo = "Player Two";
-
+function playerManager(playerOne, playerTwo) {
   const players = [
-    { name: playerOne, marker: "X" },
-    { name: playerTwo, marker: "O" },
+    { name: playerOne?.trim() || "Player One", marker: "X" },
+    { name: playerTwo?.trim() || "Player Two", marker: "O" },
   ];
 
-  let currentPlayer = players[0];
+  let currentIndex = 0;
 
-  const getCurrentPlayer = () => currentPlayer;
+  const getPlayerNames = () => players.map(player => player.name);
+  const getCurrentPlayer = () => ({ ...players[currentIndex] });
+  const switchPlayer = () => { currentIndex = 1 - currentIndex; };
+  const setStarter = (roundCount) => { currentIndex = roundCount % 2; };
 
-  const switchPlayer = () => {
-    currentPlayer = currentPlayer === players[0]
-      ? players[1]
-      : players[0];
-  };
-
-  const resetPlayer = () => { currentPlayer = players[0]; };
-
-  return { getCurrentPlayer, switchPlayer, resetPlayer };
+  return { getPlayerNames, getCurrentPlayer, switchPlayer, setStarter };
 }
 
-function gameController() {
+function gameController(playerOneName, playerTwoName) {
   const board = createBoard();
-  const players = playerManager();
+  const players = playerManager(playerOneName, playerTwoName);
 
-  let gameStatus = "NEW_GAME";
-  let moveStatus = null;
+  let isGameActive = true;
+  let lastPlayer = null;
+  let roundResult = NO_RESULT;
+  let finishedRounds = 0;
+  const winCount = { X: 0, O: 0 };
 
-  const isGameActive = () =>
-    ["NEW_GAME", "IN_PROGRESS"].includes(gameStatus);
-
-  let moveCount = 0;
+  const getGameState = () => ({
+    board: board.getBoardState(),
+    playerNames: players.getPlayerNames(),
+    currentPlayer: players.getCurrentPlayer(),
+    isGameActive,
+    lastPlayer: lastPlayer && { ...lastPlayer },
+    ...roundResult,
+    winCount: { ...winCount },
+  });
 
   const resetRound = () => {
     board.clearBoard();
-    players.resetPlayer();
-    gameStatus = "NEW_GAME";
-    moveStatus = null;
-    moveCount = 0;
-    
+    players.setStarter(finishedRounds);
+    isGameActive = true;
+    lastPlayer = null;
+    roundResult = NO_RESULT;
+
     return getGameState();
   };
 
-  const getGameState = () => {
-    return {
-      board: board.getBoardState(),
-      currentPlayer: players.getCurrentPlayer(),
-      gameStatus,
-      moveStatus,
-      moveCount,
-    };
-  };
-
   const playMove = (position) => {
-    if (!isGameActive()) {
-      return getGameState();
+    if (!isGameActive) return getGameState();
+
+    const player = players.getCurrentPlayer();
+    const validMove = board.placeMarker(position, player.marker);
+    if (!validMove) return getGameState();
+
+    lastPlayer = player;
+    roundResult = checkGameOver(board.getBoardState());
+
+    if (roundResult.winner) {
+      winCount[player.marker]++;
     }
 
-    moveStatus =
-      board.placeMarker(position, players.getCurrentPlayer().marker);
-
-    if (!moveStatus) {
-      return getGameState();
-    }
-
-    const boardState = board.getBoardState();
-    const gameResult = checkGameOver(boardState);
-
-    moveCount++;
-
-    if (gameResult.winner) {
-      gameStatus = "GAME_WON";
-    } else if (gameResult.isDraw) {
-      gameStatus = "GAME_DRAW";
+    if (roundResult.winner || roundResult.isDraw) {
+      finishedRounds++;
+      isGameActive = false;
     } else {
-      gameStatus = "IN_PROGRESS";
       players.switchPlayer();
     }
 
-    return { ...getGameState(), ...gameResult };
+    return getGameState();
   } 
   
   return { getGameState, playMove, resetRound };
 }
 
 function checkGameOver(board) {
-  const winningCombinations = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8],
-    [0, 3, 6], [1, 4, 7], [2, 5, 8],
-    [0, 4, 8], [2, 4, 6],
-  ];
-
   const winningCombination =
-    winningCombinations.find((combination) => {
-      const [ firstIndex, secondIndex, thirdIndex ] = combination;
-      const marker = board[firstIndex];
+    WINNING_COMBINATIONS.find(([a, b, c]) => 
+      board[a] !== null && board[a] === board[b] && board[b] === board[c]
+    );
 
-      return marker !== null
-        && board[firstIndex] === board[secondIndex]
-        && board[secondIndex] === board[thirdIndex];
-    });
-
-  const winner = winningCombination
-    ? board[winningCombination[0]]
-    : null;
-
+  const winner = winningCombination ? board[winningCombination[0]] : null;
   const isDraw = !winner && board.every(value => value !== null);
 
-  return { winner, isDraw };
+  return { winner, isDraw, winningCombination };
 }
 
 function displayController() {
@@ -137,6 +120,8 @@ function displayController() {
     page: document.querySelector(".page-container"),
     boardButtons: document.querySelectorAll(".board-container button"),
     resetGameBtn: document.querySelector(".reset-game"),
+    dialog: document.getElementById("dialog"),
+    form: document.getElementById("players-form"),
   };
 
   const displayBoard = (state) => {
@@ -159,10 +144,33 @@ function displayController() {
 
 const initialState = (() => {
   const { domElements, display } = displayController();
+  let game = null;
 
-  const game = gameController();
+  domElements.form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(domElements.form);
+
+    game = gameController(
+      formData.get("player-one"),
+      formData.get("player-two"),
+    );
+
+    domElements.dialog.close();
+    
+    display(game.getGameState());
+  });
+
+  domElements.dialog.addEventListener("close", () => {
+    domElements.form.reset();
+  });
 
   domElements.page.addEventListener("click", (e) => {
+      if (e.target.closest(".new-game")) {
+      domElements.dialog.showModal();
+      return;
+    }
+
     if (e.target.closest(".reset-game")) {
       if (game) display(game.resetRound());
       return;
@@ -174,3 +182,4 @@ const initialState = (() => {
     display(game.playMove(Number(boardButton.value)));
   });
 })();
+
