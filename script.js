@@ -1,44 +1,26 @@
-function field() {
-  let value = null;
-
-  const setValue = (marker) => { value = marker; }; 
-  const getValue = () => value;
-
-  return { setValue, getValue };
-}
-
-function gameBoard() {
-  const board = [];
-
-  for (let i = 0; i < 9; i++) { board.push(field()); }
+function createBoard() {
+  const board = Array(9).fill(null);
 
   const placeMarker = (position, marker) => {
-    if (!Number.isInteger(position)
-      || position < 1
-      || position > 9) {
-        return { success: false, status: "INVALID_MOVE", };
+    if (!Number.isInteger(position) || position < 0 || position > 8) {
+        return false;
     }
-    
-    const field = board[position - 1];
 
-    if (field.getValue() !== null) {
-      return { success: false, status: "FIELD_OCCUPIED", };
-    }
-    
-    field.setValue(marker);
+    if (board[position] !== null) return false;
+    board[position] = marker;
 
-    return { success: true, status: "MOVE_IS_VALID", };
-  }
+    return true;
+  };
 
-  const getBoardState = () => board.map(field => field.getValue());
-  const clearBoard = () => board.forEach(field => field.setValue(null)); 
+  const getBoardState = () => [...board];
+  const clearBoard = () => board.fill(null); 
 
   return { getBoardState, placeMarker, clearBoard };
 }
 
 function playerManager() {
-  const playerOne =  prompt("Player One Name ?") || "Player One";
-  const playerTwo =  prompt("Player Two Name ?") || "Player Two";
+  const playerOne = "Player One";
+  const playerTwo = "Player Two";
 
   const players = [
     { name: playerOne, marker: "X" },
@@ -57,11 +39,11 @@ function playerManager() {
 
   const resetPlayer = () => { currentPlayer = players[0]; };
 
-  return { getCurrentPlayer, switchPlayer, resetPlayer, };
+  return { getCurrentPlayer, switchPlayer, resetPlayer };
 }
 
 function gameController() {
-  const board = gameBoard();
+  const board = createBoard();
   const players = playerManager();
 
   let gameStatus = "NEW_GAME";
@@ -72,7 +54,7 @@ function gameController() {
 
   let moveCount = 0;
 
-  const resetGame = () => {
+  const resetRound = () => {
     board.clearBoard();
     players.resetPlayer();
     gameStatus = "NEW_GAME";
@@ -94,14 +76,13 @@ function gameController() {
 
   const playMove = (position) => {
     if (!isGameActive()) {
-      moveStatus = { success: false, status: "GAME_OVER" };
       return getGameState();
     }
 
     moveStatus =
       board.placeMarker(position, players.getCurrentPlayer().marker);
 
-    if (!moveStatus.success) {
+    if (!moveStatus) {
       return getGameState();
     }
 
@@ -119,10 +100,10 @@ function gameController() {
       players.switchPlayer();
     }
 
-    return { ...getGameState(), ...gameResult, };
+    return { ...getGameState(), ...gameResult };
   } 
   
-  return { getGameState, playMove, resetGame };
+  return { getGameState, playMove, resetRound };
 }
 
 function checkGameOver(board) {
@@ -151,51 +132,45 @@ function checkGameOver(board) {
   return { winner, isDraw };
 }
 
-function displayRound(gameState) {
-  if (!gameState) return;
+function displayController() {
+  const domElements = {
+    page: document.querySelector(".page-container"),
+    boardButtons: document.querySelectorAll(".board-container button"),
+    resetGameBtn: document.querySelector(".reset-game"),
+  };
 
-  const {
-    board,
-    currentPlayer,
-    gameStatus,
-    moveStatus,
-    moveCount,
-  } = gameState;
+  const displayBoard = (state) => {
+    const { board } = state;
 
-  if (moveStatus && !moveStatus.success) {
-    console.log(`ERROR: ${moveStatus.status}`);
-    return;
+    domElements.boardButtons.forEach((button, index) => {
+      const marker = board[index];
+      button.textContent = marker ?? "";
+    });
+  };
+
+  const display = (state) => {
+    if (!state) return;
+
+    displayBoard(state);
   }
 
-  let message;
-
-  switch(gameStatus) {
-    case "GAME_WON":
-      message = "Game Over!\n"
-        + `The Winner is [${currentPlayer.marker}] ${currentPlayer.name}.`;
-      break;
-    case "GAME_DRAW":
-      message = "Game Over!\nIt's a Draw.";
-      break;
-    case "NEW_GAME":
-      message = `Game started!\n[${currentPlayer.marker}]`
-        + ` ${currentPlayer.name}'s turn.`;
-      break;
-    default:
-      message = `Move [${moveCount}]\n[${currentPlayer.marker}]`
-        + ` ${currentPlayer.name}'s turn.`;
-  }
-
-  console.log(message);
-
-  const displayBoard =
-    board.map((value, index) => value ?? `${index + 1}`);
-
-  console.log(
-    `| ${displayBoard.slice(0, 3).join(" | ")} | \n–––––––––––––\n` +
-    `| ${displayBoard.slice(3, 6).join(" | ")} | \n–––––––––––––\n` +
-    `| ${displayBoard.slice(6, 9).join(" | ")} |\n `);
+  return { domElements, display };
 }
 
-const { getGameState, playMove, resetGame } = gameController();
+const initialState = (() => {
+  const { domElements, display } = displayController();
 
+  const game = gameController();
+
+  domElements.page.addEventListener("click", (e) => {
+    if (e.target.closest(".reset-game")) {
+      if (game) display(game.resetRound());
+      return;
+    }
+
+    const boardButton = e.target.closest(".board-container button");
+    if (!boardButton || !game) return;
+    
+    display(game.playMove(Number(boardButton.value)));
+  });
+})();
