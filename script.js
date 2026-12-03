@@ -53,8 +53,8 @@ function gameController(playerOneName, playerTwoName) {
   let isGameActive = true;
   let lastPlayer = null;
   let roundResult = NO_RESULT;
-  let finishedRounds = 0;
-  const winCount = { X: 0, O: 0 };
+  let completedRounds = 0;
+  const scores = { X: 0, O: 0 };
 
   const getGameState = () => ({
     board: board.getBoardState(),
@@ -63,12 +63,12 @@ function gameController(playerOneName, playerTwoName) {
     isGameActive,
     lastPlayer: lastPlayer && { ...lastPlayer },
     ...roundResult,
-    winCount: { ...winCount },
+    scores: { ...scores },
   });
 
   const resetRound = () => {
     board.clearBoard();
-    players.setStarter(finishedRounds);
+    players.setStarter(completedRounds);
     isGameActive = true;
     lastPlayer = null;
     roundResult = NO_RESULT;
@@ -87,11 +87,11 @@ function gameController(playerOneName, playerTwoName) {
     roundResult = checkGameOver(board.getBoardState());
 
     if (roundResult.winner) {
-      winCount[player.marker]++;
+      scores[player.marker]++;
     }
 
     if (roundResult.winner || roundResult.isDraw) {
-      finishedRounds++;
+      completedRounds++;
       isGameActive = false;
     } else {
       players.switchPlayer();
@@ -117,13 +117,13 @@ function checkGameOver(board) {
 
 function displayController() {
   const domElements = {
-    page: document.querySelector(".page-container"),
-    boardButtons: document.querySelectorAll(".board-container button"),
-    resetGameBtn: document.querySelector(".reset-game"),
+    page: document.querySelector(".game-container"),
+    boardButtons: document.querySelectorAll(".game-board button"),
+    resetGameBtn: document.querySelector(".reset-round-btn"),
     dialog: document.getElementById("dialog"),
     form: document.getElementById("players-form"),
-    playerOneDisplay: document.querySelector(".player-one"),
-    playerTwoDisplay: document.querySelector(".player-two"),
+    playerOneDisplay: document.querySelector(".player-one-display"),
+    playerTwoDisplay: document.querySelector(".player-two-display"),
   };
 
   const playerLabel = (marker, name, wins, currentMarker) =>
@@ -132,12 +132,12 @@ function displayController() {
       : ""}`;
 
   const displayScores = (state) => {
-    const { playerNames, winCount, currentPlayer } = state;
+    const { playerNames, scores, currentPlayer } = state;
 
     domElements.playerOneDisplay.textContent =
-      playerLabel("X", playerNames[0], winCount.X, currentPlayer.marker);
+      playerLabel("X", playerNames[0], scores.X, currentPlayer.marker);
     domElements.playerTwoDisplay.textContent =
-      playerLabel("O", playerNames[1], winCount.O, currentPlayer.marker);
+      playerLabel("O", playerNames[1], scores.O, currentPlayer.marker);
   };
 
   const displayBoard = (state) => {
@@ -149,8 +149,10 @@ function displayController() {
 
       button.textContent = marker ?? "";
       button.disabled = !isGameActive || marker !== null;
-      button.classList.toggle("winner", isWinner);
-      button.classList.toggle("rest", Boolean(winningCombination) && !isWinner);
+      button.classList.toggle("win-field", isWinner);
+      button.classList.toggle(
+        "non-win-field", Boolean(winningCombination) && !isWinner
+      );
 
       if (button.disabled) delete button.dataset.marker;
     });
@@ -170,7 +172,7 @@ function displayController() {
   return { domElements, display };
 }
 
-const initialState = (() => {
+const initializeGame = (() => {
   const { domElements, display } = displayController();
   let game = null;
 
@@ -193,31 +195,31 @@ const initialState = (() => {
   });
 
   domElements.page.addEventListener("click", (e) => {
-    if (e.target.closest(".new-game")) {
+    if (e.target.closest(".new-game-btn")) {
       domElements.dialog.showModal();
       return;
     }
 
-    if (e.target.closest(".reset-game")) {
+    if (e.target.closest(".reset-round-btn")) {
       if (game) display(game.resetRound());
       return;
     }
 
-    const boardButton = e.target.closest(".board-container button");
+    const boardButton = e.target.closest(".game-board button");
     if (!boardButton || !game) return;
     
     display(game.playMove(Number(boardButton.value)));
   });
 
   domElements.page.addEventListener("pointerover", (e) => {
-    const boardButton = e.target.closest(".board-container button");
+    const boardButton = e.target.closest(".game-board button");
     if (!boardButton || !game || boardButton.disabled) return;
 
     boardButton.dataset.marker = game.getGameState().currentPlayer.marker;
   });
 
   domElements.page.addEventListener("pointerout", (e) => {
-    const boardButton = e.target.closest(".board-container button");
+    const boardButton = e.target.closest(".game-board button");
     if (!boardButton) return;
 
     delete boardButton.dataset.marker;
