@@ -63,3 +63,16 @@ h1, h2, h3, h4, h5, h6 {
   width: calc(min(65vw, 65vh) / 3.2);
   aspect-ratio: 1;
 }
+
+.hide {
+  display: none;
+}
+
+.board-container > button.winner {
+  background-color: greenyellow;
+  transform: scale(1.1);
+}
+
+.board-container > button.rest:not(.winner) {
+  background-color: slategray;
+}

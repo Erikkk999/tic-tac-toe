@@ -15,7 +15,7 @@ function createBoard() {
 
   const placeMarker = (position, marker) => {
     if (!Number.isInteger(position) || position < 0 || position > 8) {
-        return false;
+      return false;
     }
 
     if (board[position] !== null) return false;
@@ -98,7 +98,7 @@ function gameController(playerOneName, playerTwoName) {
     }
 
     return getGameState();
-  } 
+  };
   
   return { getGameState, playMove, resetRound };
 }
@@ -122,22 +122,50 @@ function displayController() {
     resetGameBtn: document.querySelector(".reset-game"),
     dialog: document.getElementById("dialog"),
     form: document.getElementById("players-form"),
+    playerOneDisplay: document.querySelector(".player-one"),
+    playerTwoDisplay: document.querySelector(".player-two"),
+  };
+
+  const playerLabel = (marker, name, wins, currentMarker) =>
+    `${currentMarker === marker ? "► " : ""}${marker} / ${name}${wins
+      ? ` - Wins: ${wins}`
+      : ""}`;
+
+  const displayScores = (state) => {
+    const { playerNames, winCount, currentPlayer } = state;
+
+    domElements.playerOneDisplay.textContent =
+      playerLabel("X", playerNames[0], winCount.X, currentPlayer.marker);
+    domElements.playerTwoDisplay.textContent =
+      playerLabel("O", playerNames[1], winCount.O, currentPlayer.marker);
   };
 
   const displayBoard = (state) => {
-    const { board } = state;
+    const { board, isGameActive, winningCombination } = state;
 
     domElements.boardButtons.forEach((button, index) => {
       const marker = board[index];
+      const isWinner = winningCombination?.includes(index) ?? false;
+
       button.textContent = marker ?? "";
+      button.disabled = !isGameActive || marker !== null;
+      button.classList.toggle("winner", isWinner);
+      button.classList.toggle("rest", Boolean(winningCombination) && !isWinner);
+
+      if (button.disabled) delete button.dataset.marker;
     });
   };
 
   const display = (state) => {
     if (!state) return;
 
+    displayScores(state);
     displayBoard(state);
-  }
+
+    domElements.resetGameBtn.classList.toggle("hide", state.isGameActive);
+  };
+
+  domElements.boardButtons.forEach((button) => { button.disabled = true; });
 
   return { domElements, display };
 }
@@ -157,7 +185,6 @@ const initialState = (() => {
     );
 
     domElements.dialog.close();
-    
     display(game.getGameState());
   });
 
@@ -166,7 +193,7 @@ const initialState = (() => {
   });
 
   domElements.page.addEventListener("click", (e) => {
-      if (e.target.closest(".new-game")) {
+    if (e.target.closest(".new-game")) {
       domElements.dialog.showModal();
       return;
     }
@@ -181,5 +208,18 @@ const initialState = (() => {
     
     display(game.playMove(Number(boardButton.value)));
   });
-})();
 
+  domElements.page.addEventListener("pointerover", (e) => {
+    const boardButton = e.target.closest(".board-container button");
+    if (!boardButton || !game || boardButton.disabled) return;
+
+    boardButton.dataset.marker = game.getGameState().currentPlayer.marker;
+  });
+
+  domElements.page.addEventListener("pointerout", (e) => {
+    const boardButton = e.target.closest(".board-container button");
+    if (!boardButton) return;
+
+    delete boardButton.dataset.marker;
+  });
+})();
