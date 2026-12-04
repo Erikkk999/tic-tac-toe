@@ -154,7 +154,7 @@ function displayController() {
         "non-win-field", Boolean(winningCombination) && !isWinner
       );
 
-      // if (button.disabled) delete button.dataset.marker;
+      if (button.disabled) delete button.dataset.marker;
     });
   };
 
