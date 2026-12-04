@@ -1,15 +1,3 @@
-const WINNING_COMBINATIONS = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6],
-];
-
-const NO_RESULT = Object.freeze({
-  winner: null,
-  isDraw: false,
-  winningCombination: null,
-});
-
 function createBoard() {
   const board = Array(9).fill(null);
 
@@ -25,7 +13,7 @@ function createBoard() {
   };
 
   const getBoardState = () => [...board];
-  const clearBoard = () => board.fill(null); 
+  const clearBoard = () => { board.fill(null); }; 
 
   return { getBoardState, placeMarker, clearBoard };
 }
@@ -45,6 +33,12 @@ function playerManager(playerOne, playerTwo) {
 
   return { getPlayerNames, getCurrentPlayer, switchPlayer, setStarter };
 }
+
+const NO_RESULT = Object.freeze({
+  winner: null,
+  isDraw: false,
+  winningCombination: null,
+});
 
 function gameController(playerOneName, playerTwoName) {
   const board = createBoard();
@@ -103,6 +97,12 @@ function gameController(playerOneName, playerTwoName) {
   return { getGameState, playMove, resetRound };
 }
 
+const WINNING_COMBINATIONS = Object.freeze([
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+]);
+
 function checkGameOver(board) {
   const winningCombination =
     WINNING_COMBINATIONS.find(([a, b, c]) => 
@@ -127,7 +127,7 @@ function displayController() {
   };
 
   const playerLabel = (marker, name, wins, currentMarker) =>
-    `${currentMarker === marker ? "► " : ""}${marker} / ${name}${wins
+    `${currentMarker === marker ? "► " : ""} | ${marker} | ${name}${wins
       ? ` - Wins: ${wins}`
       : ""}`;
 
@@ -154,7 +154,7 @@ function displayController() {
         "non-win-field", Boolean(winningCombination) && !isWinner
       );
 
-      if (button.disabled) delete button.dataset.marker;
+      // if (button.disabled) delete button.dataset.marker;
     });
   };
 
@@ -200,8 +200,8 @@ const initializeGame = (() => {
       return;
     }
 
-    if (e.target.closest(".reset-round-btn")) {
-      if (game) display(game.resetRound());
+    if (e.target.closest(".reset-round-btn") && game) { 
+      display(game.resetRound());
       return;
     }
 

@@ -87,7 +87,7 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--main-off-white-color);
   text-align: center;
   font-size: calc(var(--viewport-size) / 15);
-  text-shadow: 5px 5px calc(var(--viewport-size) / 80) #000;
+  text-shadow: 4px 4px calc(var(--viewport-size) / 80) #000;
 }
 
 .game-container button {
@@ -148,6 +148,10 @@ h1, h2, h3, h4, h5, h6 {
 .game-container button::before {
   z-index: -1;
 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
   background-image: linear-gradient(
     to bottom right,
     #fff,
@@ -170,10 +174,6 @@ h1, h2, h3, h4, h5, h6 {
 .game-container button:hover::before,
 .game-container button:focus-visible::before,
 .game-board > button.win-field::before {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
   content: attr(data-marker);
 
   opacity: 1;
@@ -189,6 +189,12 @@ h1, h2, h3, h4, h5, h6 {
   outline: none;
 }
 
+.game-header > button:hover,
+.dialog-content > button:hover {
+  box-shadow: inset 0 0 calc(var(--viewport-size) / 99) #383838,
+    0 0 calc(var(--viewport-size) / 50) #e8e8e89f;
+}
+
 .game-board > button:disabled {
   pointer-events: none;
 }
@@ -201,8 +207,8 @@ h1, h2, h3, h4, h5, h6 {
 
   margin: calc(var(--viewport-size) / 18);
 
-  background-color: #0a0a0ac4;
-  box-shadow: 0 0 100px calc(var(--viewport-size) / 20) #000;
+  background-color: #0a0a0ad8;
+  box-shadow: 0 0 100px calc(var(--viewport-size) / 30) #000;
 }
 
 .game-board > button {
@@ -218,17 +224,16 @@ h1, h2, h3, h4, h5, h6 {
   transform: scale(1.31);
 }
 
-.game-board > button.non-win-field:not(.win-field)::after {
+.game-board > button.non-win-field::after {
   opacity: 1;
 }
 
-.game-board > button.non-win-field:not(.win-field) {
+.game-board > button.non-win-field {
   transform: scale(1.29);
 }
 
 .game-container footer {
   display: flex;
-  align-self: center;
   gap: calc(var(--small-viewport-size) / 5);
 
   width: calc(var(--viewport-size) * 1.1);
@@ -240,8 +245,7 @@ h1, h2, h3, h4, h5, h6 {
 .game-container footer > div {
   display: flex;
   justify-content: center;
-
-  width: 100%;
+  flex: 1;
 }
 
 .game-container footer p {
